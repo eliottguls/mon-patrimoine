@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -1632,6 +1633,42 @@ class Engine:
                         "paiements": [{"date": r["date"].date().isoformat(), "nom": self.label_name(r["libelle"]), "montant": _r(-r["montant"])}
                                       for r in g.to_dict("records")]})
         return out
+
+    def movements(self, q: str = "", compte: str = "", categorie: str = "", periode: str = "", limite: int = 100) -> dict:
+        """Recherche dans les mouvements de tous les comptes. Chaque mot de `q` doit se trouver dans le libellé, le nom, la catégorie ou le montant."""
+        df = self._budget_frame()
+        if not len(df):
+            return {"vide": True}
+        nom = lambda i: self.accounts[i].nom if i in self.accounts else i  # noqa: E731
+        choix = {"comptes": sorted(({"id": i, "nom": nom(i)} for i in df["id_compte"].dropna().unique()), key=lambda x: x["nom"]),
+                 "categories": sorted(df["categorie"].unique(), key=recurrents.fold),
+                 "annees": sorted(df["mois"].str[:4].unique(), reverse=True)}
+        if compte:
+            df = df[df["id_compte"] == compte]
+        if categorie:
+            df = df[df["categorie"] == categorie]
+        if periode == "12m":
+            df = df[df["date"] > self.today - pd.DateOffset(months=12)]
+        elif periode:
+            df = df[df["mois"].str[:4] == periode]
+        df = df.assign(nom=[self.label_name(x) for x in df["libelle"]])
+        for mot in recurrents.fold(q).split():
+            somme = re.fullmatch(r"[+-]?(\d+)(?:[.,](\d{1,2}))?", mot)
+            texte = (df["libelle"] + " " + df["nom"] + " " + df["categorie"] + " " + df["sous_categorie"].fillna("")).map(recurrents.fold)
+            ok = texte.str.contains(mot, regex=False)
+            if somme:                              # « 452 » trouve 452,69 ; « 452,69 » le montant exact
+                cents = (df["montant"].abs() * 100).round().astype("int64")
+                ok |= cents // 100 == int(somme[1]) if somme[2] is None else cents == int(somme[1]) * 100 + int(somme[2].ljust(2, "0"))
+            df = df[ok]
+        df = self._with_nature(df).sort_values("date", ascending=False, kind="stable")
+        reel = df[df["nature"] != "interne"]       # un virement entre ses comptes n'est ni une entrée ni une sortie
+        iso = lambda d: d.date().isoformat()  # noqa: E731
+        return {"vide": False, **choix, "nombre": int(len(df)), "internes": int(len(df) - len(reel)),
+                "sorti": _r(float(-reel.loc[reel["montant"] < 0, "montant"].sum()) + 0.0), "entre": _r(float(reel.loc[reel["montant"] > 0, "montant"].sum())),
+                "du": iso(df["date"].min()) if len(df) else None, "au": iso(df["date"].max()) if len(df) else None,
+                "operations": [{"date": iso(r["date"]), "libelle": r["libelle"], "nom": r["nom"], "montant": _r(r["montant"]), "compte": nom(r["id_compte"]),
+                                "categorie": r["categorie"], "sous_categorie": r["sous_categorie"] if isinstance(r["sous_categorie"], str) else None}
+                               for r in df.head(limite).to_dict("records")]}
 
     def _investi(self, df: pd.DataFrame) -> list[dict]:
         """Achat-revente : acheté, vendu et différence depuis le début, tous mois confondus."""

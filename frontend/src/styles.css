@@ -591,3 +591,18 @@ a.money-row:active, a.list-row:active, .tap:active, .cat-row:active { transform:
 .ligne { border-top: 1px solid var(--line); } .ligne summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; } .ligne summary::-webkit-details-marker { display: none; }
 .ligne summary small { display: block; color: var(--text-2); } .ligne summary > .num { flex: none; text-align: right; } .ligne > p { margin: 0 0 12px; }
 @media (max-width: 420px) { .scen { gap: 6px; } .scen button { padding: 12px 9px; } .etape-tete { gap: 11px; padding: 12px; } .route > li:not(:last-child)::before { left: 35px; } }
+
+/* Budget > Mouvements */
+.cherche { display: grid; gap: 10px; margin-bottom: 20px; } .cherche label { display: grid; gap: 6px; font-size: 13px; color: var(--text-2); } .cherche .input { font-size: 16px; }
+.filtres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; } .filtres .select { width: 100%; min-width: 0; }
+.mouvements .bilan { align-items: flex-start; gap: 16px; } .bilan h2 { margin: 0; } .bilan p { margin: 4px 0 8px; } .bilan .btn { flex: none; }
+.mouvements { padding-bottom: 24px; }
+.coche { cursor: pointer; } .coche input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); } .coche.on { background: var(--surface-2); }
+.coche .grow { min-width: 0; } .coche .grow > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre { position: sticky; z-index: 20; bottom: 16px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 12px 14px; display: grid; gap: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, .6); animation: monte .2s var(--ease-out); }
+.barre-choix { display: flex; gap: 8px; } .barre-choix .select { flex: 1; min-width: 0; }
+.toast button { pointer-events: auto; margin-left: 12px; min-height: 32px; color: var(--accent); }
+@media (max-width: 767.98px) { .barre { bottom: calc(84px + env(safe-area-inset-bottom)); } .chips.onglets .chip { flex: 1 1 auto; font-size: 13px; padding: 0 4px; } }
+.barre > * { min-width: 0; } .barre-choix .select { width: 0; } .barre-choix .btn { flex: none; }
+.bilan h2 { white-space: nowrap; }
+@media (max-width: 560px) { .filtres { grid-template-columns: 1fr 1fr; } .filtres > :last-child { grid-column: 1 / -1; } .bilan h2 { font-size: 18px; } }

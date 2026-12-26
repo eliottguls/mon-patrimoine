@@ -21,6 +21,7 @@ const Budget = lazy(() => import('./pages/Budget.jsx'))
 const Bilan = lazy(() => import('./pages/Bilan.jsx'))
 const Titre = lazy(() => import('./pages/Titre.jsx'))
 const Abonnements = lazy(() => import('./pages/Abonnements.jsx'))
+const Mouvements = lazy(() => import('./pages/Mouvements.jsx'))
 const Economies = lazy(() => import('./pages/Economies.jsx'))
 const Banque = lazy(() => import('./pages/Banque.jsx'))
 const Reglages = lazy(() => import('./pages/Reglages.jsx'))
@@ -77,7 +78,7 @@ function App() {
           <nav className="nav" aria-label="Menu principal">
             <NavLink to="/" end>{I.synth}<span>Synthèse</span></NavLink>
             <NavLink to="/patrimoine" className={act(/^\/(patrimoine|compte)/)}>{I.patri}<span>Patrimoine</span></NavLink>
-            <NavLink to="/budget" className={act(/^\/(budget|abonnements|economies)/)}>{I.budget}<span>Budget</span></NavLink>
+            <NavLink to="/budget" className={act(/^\/(budget|mouvements|abonnements|economies)/)}>{I.budget}<span>Budget</span></NavLink>
             <NavLink to="/analyse" className={act(/^\/(analyse|titre)/)}>{I.place}<span>Placements</span></NavLink>
             <NavLink to="/objectifs" className={act(/^\/(objectifs|propositions|avenir|jauges|bilan)/)}>{I.goal}<span>Projets</span></NavLink>
           </nav>
@@ -113,6 +114,7 @@ function App() {
             <Route path="/bilan" element={<Bilan />} />
             <Route path="/titre/:isin" element={<Titre />} />
             <Route path="/abonnements" element={<Abonnements />} />
+            <Route path="/mouvements" element={<Mouvements />} />
             <Route path="/economies" element={<Economies />} />
             <Route path="/reglages" element={<Reglages />} />
             <Route path="/banque" element={<Banque />} />

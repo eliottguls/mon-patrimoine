@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -778,6 +778,38 @@ class RegleBody(BaseModel):
     seul: bool = False          # classer ce paiement seulement, sans règle
 
 
+def _poste_connu(cfg: dict, categorie: str, poste: str | None) -> None:
+    if categorie != budget_prevu.INTERNE and not any(
+            (p["categorie"], p["poste"]) == (categorie, poste) for p in cfg["postes"]):
+        raise HTTPException(400, "Poste inconnu.")
+
+
+@app.get("/api/mouvements")
+def movements(q: str = "", compte: str = "", categorie: str = "", periode: str = "", limite: int = Query(100, ge=1, le=5000)):
+    return engine().movements(q, compte, categorie, periode, limite)
+
+
+class ChoixBody(MouvementBody):
+    categorie: str | None = None       # vide : le paiement reprend son classement automatique
+    poste: str | None = None
+
+
+class LotBody(BaseModel):
+    choix: list[ChoixBody] = Field(min_length=1, max_length=5000)
+
+
+@app.post("/api/budget/lot")
+def budget_batch(body: LotBody):
+    """Classe plusieurs paiements d'un coup ; `avant` renvoyé tel quel dans `choix` annule."""
+    cfg = _budget_edit()
+    for c in body.choix:
+        if c.categorie:
+            _poste_connu(cfg, c.categorie, c.poste)
+    avant = budget_prevu.classer_lot(cfg, [c.model_dump() for c in body.choix])
+    budget_prevu.save(_budget_file(), cfg)
+    return {"ok": True, "avant": avant}
+
+
 @app.post("/api/budget/regle")
 def budget_rule(body: RegleBody):
     cfg = _budget_edit()
@@ -787,9 +819,7 @@ def budget_rule(body: RegleBody):
         raise HTTPException(400, "Paiement à classer manquant.")
     if not body.seul and len(mot) < 3:
         raise HTTPException(400, "Mot-clé trop court : garde au moins 3 lettres.")
-    if body.categorie != budget_prevu.INTERNE and not any(
-            (p["categorie"], p["poste"]) == (body.categorie, body.poste) for p in cfg["postes"]):
-        raise HTTPException(400, "Poste inconnu.")
+    _poste_connu(cfg, body.categorie, body.poste)
     if mv and not body.seul and not budget_prevu.contient(mot, mv["libelle"]):
         raise HTTPException(400, f"« {mot} » n'est pas dans le libellé de ce paiement : {mv['libelle']}")
     budget_prevu.classer(cfg, mot, body.categorie, body.poste, mv, body.seul)

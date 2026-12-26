@@ -71,6 +71,22 @@ def classer(cfg: dict, mot: str, categorie: str, poste: str, mouvement: dict | N
         cfg["exceptions"].append({"date": k[0], "libelle": k[1], "montant": k[2], **vise})
 
 
+def classer_lot(cfg: dict, choix: list[dict]) -> list[dict]:
+    """Classe plusieurs paiements un par un, sans créer de règle. Sans catégorie, le paiement perd son classement à part.
+    Renvoie l'état d'avant, sous la même forme : le renvoyer annule."""
+    exc = {cle(x["date"], x["libelle"], x["montant"]): x for x in cfg.get("exceptions", [])}
+    avant = {}
+    for c in choix:
+        k = cle(c["date"], c["libelle"], c["montant"])
+        old = exc.pop(k, None)
+        base = {"date": k[0], "libelle": k[1], "montant": k[2]}
+        avant.setdefault(k, {**base, "categorie": old["categorie"] if old else None, "poste": old["poste"] if old else None})
+        if c.get("categorie"):
+            exc[k] = {**base, "categorie": c["categorie"], "poste": c["poste"]}
+    cfg["exceptions"] = list(exc.values())
+    return list(avant.values())
+
+
 def _suivi(x) -> dict | None:
     return {"budget": float(x["budget"]) if x.get("budget") else None, "hors_comptes": float(x.get("hors_comptes") or 0)} if x else None
 
