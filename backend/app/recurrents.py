@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import calendar
 import re
+import unicodedata
 
 import pandas as pd
 
@@ -10,6 +11,11 @@ PREFIX = re.compile(r"^((prlv|prelevement|sepa|cb|carte|vir|virement|inst|paieme
 SAVING = re.compile(r"\b(pea|livret|ldds|lep|pel|assurance vie|per)\b")
 OWN_BANK = re.compile(r"\b(boursorama|boursobank|bourso|revolut|n26|lydia|sumeria|trade republic|fortuneo|hello bank|"
                       r"credit mutuel|cmb|pea|livret|ldds|lep|pel)\b")
+
+
+def fold(s: str) -> str:
+    """Minuscules sans accents, pour comparer du texte tapé à la main."""
+    return "".join(c for c in unicodedata.normalize("NFKD", str(s).lower()) if not unicodedata.combining(c))
 
 
 def words(s: str) -> list[str]:

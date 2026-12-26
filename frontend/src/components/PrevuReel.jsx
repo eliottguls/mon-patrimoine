@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import { api, useApi, useApp, fmtEur, fmtMonth } from '../lib.js'
 import { ErrorBox } from './ui.jsx'
 
@@ -95,6 +95,30 @@ export function motCle(lib) {
 const unique = (t) => t.montant < 0 && /^(vir|vers |to |wero|ret dab|leboncoin|carte \S+ leboncoin)/i.test(t.libelle)
 
 let postesCache = null
+async function chargerPostes() {
+  const d = await api('/api/budget/prevu')
+  if (!d.existe) throw new Error('Charge d\'abord ton fichier budget.json, dans « Prévu et réel » en bas de la page Budget.')
+  postesCache = d.groupes.filter((g) => g.categorie !== 'À classer').flatMap((g) => g.postes)
+  return postesCache
+}
+export function usePostes() {
+  const [postes, setPostes] = useState(postesCache || [])
+  const [err, setErr] = useState(null)
+  useEffect(() => { let la = true; chargerPostes().then((p) => la && setPostes(p), (e) => la && setErr(e)); return () => { la = false } }, [])
+  return { postes, err }
+}
+
+export function ChoixPoste({ postes, value, onChange, label }) {
+  const groupes = [...new Set(postes.map((p) => p.categorie))]
+  return (
+    <select className="select" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Choisir le poste…</option>
+      {groupes.map((g) => <optgroup key={g} label={g}>{postes.filter((p) => p.categorie === g).map((p) => <option key={p.poste} value={JSON.stringify([g, p.poste])}>{p.poste}</option>)}</optgroup>)}
+      <optgroup label="Ni dépense ni revenu"><option value={JSON.stringify(['Virement interne', 'Virement interne'])}>Virement entre mes comptes</option></optgroup>
+    </select>
+  )
+}
+
 // `t` : un paiement, ou un groupe du même marchand (`nb` fois). `fait` est appelé une fois le classement enregistré.
 export function Classer({ t, fait }) {
   const { bump } = useApp()
@@ -109,12 +133,7 @@ export function Classer({ t, fait }) {
   const date = t.date || (t.nb === 1 ? t.dernier : null)
   const start = async () => {
     setOpen(true); setErr(null); setCible(''); setMot(motCle(t.libelle)); setSeul(!!date && unique(t))
-    try {
-      const d = await api('/api/budget/prevu')
-      if (!d.existe) throw new Error('Charge d\'abord ton fichier budget.json, dans « Prévu et réel » en bas de la page Budget.')
-      postesCache = d.groupes.filter((g) => g.categorie !== 'À classer').flatMap((g) => g.postes)
-      setPostes(postesCache)
-    } catch (e) { setErr(e) }
+    try { setPostes(await chargerPostes()) } catch (e) { setErr(e) }
   }
   const save = async () => {
     setErr(null); setEnvoi(true)
@@ -127,15 +146,10 @@ export function Classer({ t, fait }) {
     } catch (e) { setErr(e) } finally { setEnvoi(false) }
   }
   if (!open) return <button className="class-btn" onClick={start}>{t.categorie === 'À catégoriser' ? 'Classer' : 'Changer'}</button>
-  const groupes = [...new Set(postes.map((p) => p.categorie))]
   return (
     <div className="classer">
       <label>Poste
-        <select className="select" value={cible} onChange={(e) => setCible(e.target.value)}>
-          <option value="">Choisir le poste…</option>
-          {groupes.map((g) => <optgroup key={g} label={g}>{postes.filter((p) => p.categorie === g).map((p) => <option key={p.poste} value={JSON.stringify([g, p.poste])}>{p.poste}</option>)}</optgroup>)}
-          <optgroup label="Ni dépense ni revenu"><option value={JSON.stringify(['Virement interne', 'Virement interne'])}>Virement entre mes comptes</option></optgroup>
-        </select></label>
+        <ChoixPoste postes={postes} value={cible} onChange={setCible} /></label>
       {date && <label className="radio"><input type="radio" name={id} checked={seul} onChange={() => setSeul(true)} />Seulement ce paiement</label>}
       {date && <label className="radio"><input type="radio" name={id} checked={!seul} onChange={() => setSeul(false)} />Tous ceux qui contiennent un mot-clé</label>}
       {!seul && <label>Mot-clé du libellé<input className="input" value={mot} onChange={(e) => setMot(e.target.value)} /></label>}

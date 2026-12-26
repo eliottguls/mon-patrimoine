@@ -25,12 +25,13 @@ App locale perso de suivi de patrimoine, inspirée de Finary, alimentée par les
 - Ne jamais versionner `data/` (données personnelles).
 
 ## Règles d'affichage
-- Navigation : Synthèse, Patrimoine, Budget (avec Abonnements et Économies), Placements (/analyse), Projets (/objectifs), Banques et réglages. Style commun à la fin de styles.css.
+- Navigation : Synthèse, Patrimoine, Budget (avec Mouvements, Abonnements et Économies), Placements (/analyse), Projets (/objectifs), Banques et réglages. Style commun à la fin de styles.css.
 - Patrimoine passé : soldes recalculés à partir des mouvements (`_balance_history`) ; le solde du jour reste celui de la banque. La courbe remonte au plus ancien mouvement connu ; un compte repris en route garde sa valeur de `reprise_au` avant cette date (signalé à l'écran), et aucune performance n'est calculée avant `inv_start`.
 - Virements entre ses propres comptes : `recurrents.own_transfer`, jamais des dépenses. Abonnements, calendrier et prévision : `recurrents.py`.
 - Français simple, période toujours précisée, zones tactiles de 44 px, API en `no-store`.
 - Noms affichés des opérations : `engine.label_name` (nom choisi dans `settings.json`, sinon `recurrents.nice`). Règles évidentes de classement : `budget_prevu.EVIDENTS`, jamais prioritaires sur celles de l'utilisateur.
 - Classement : `budget_prevu.classer` (un paiement seul = `exceptions`, un mot-clé = `regles`, qui doit commencer un mot du libellé). Le dernier choix de l'utilisateur gagne toujours sur le paiement touché. Un poste avec `suivi` est un projet payé petit à petit : total depuis le début dans Budget (`engine._suivis`).
+- Mouvements (`/mouvements`, `engine.movements`, `/api/mouvements`) : recherche dans tous les comptes et tous les mois (mots sans accents, ou montant). « Classer plusieurs » passe par `/api/budget/lot` (`budget_prevu.classer_lot`) : une exception par paiement, jamais de règle ; la réponse contient `avant`, qui annule. Absent de la démo (pas de serveur).
 - « Il reste » = reçu − dépensé − mis de côté, partout.
 - Gain hors versements : une seule définition, `engine.period_gain`, pour tous les écrans (testée).
 - Abonnements : tous les comptes qui ont des mouvements sont lus, compte par compte (`recurrents.detect`). Un virement vu des deux côtés est interne (`pair_transfers`).

@@ -6,7 +6,7 @@ import { Montant, Empty, ErrorBox, Repli, Skeleton } from '../components/ui.jsx'
 import { BudgetSankey, TrendBars } from '../components/charts.jsx'
 
 export function BudgetTabs() {
-  return <nav className="chips" aria-label="Budget">{[['/budget', 'Dépenses'], ['/abonnements', 'Abonnements'], ['/economies', 'Économies']].map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => 'chip' + (isActive ? ' on' : '')}>{l}</NavLink>)}</nav>
+  return <nav className="chips onglets" aria-label="Budget">{[['/budget', 'Dépenses'], ...(DEMO ? [] : [['/mouvements', 'Mouvements']]), ['/abonnements', 'Abonnements'], ['/economies', 'Économies']].map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => 'chip' + (isActive ? ' on' : '')}>{l}</NavLink>)}</nav>
 }
 
 const nomMois = (m, annee = true) => fmtDate(m + '-01', { month: 'long', ...(annee ? { year: 'numeric' } : {}) })
@@ -83,6 +83,7 @@ export default function Budget() {
               <span className="grow"><b title={t.libelle}>{t.nom}</b><span className="tx-sub"><small>{fmtDate(t.date, { day: 'numeric', month: 'short' })}, {NOM(t.sous_categorie || t.categorie)}</small>{!DEMO && <Classer t={t} fait={fait} />}</span></span>
               <b className={'num ' + (t.montant > 0 ? 'up' : '')}>{t.montant > 0 ? '+' : ''}{fmtEur(t.montant, 2)}</b></div>))}
           {vus.length < tx.length && <button className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => setTout(true)}>Voir les {tx.length} mouvements</button>}
+          {!DEMO && <Link to="/mouvements" className="link">Chercher dans tous les mois</Link>}
         </section>
 
         <aside className="home-side">
@@ -131,6 +132,7 @@ function Investi({ s }) {
       <small>{fmtEur(s.vendu)} vendus, {fmtEur(s.achete)} achetés depuis le {fmtDate(s.depuis)}. Ce qui n'est pas encore revendu compte en moins.</small>
       <div style={{ marginTop: 10 }}>{vus.map((p, i) => <div key={i} className="spread small" style={{ padding: '5px 0' }}><span><span className="muted">{fmtDate(p.date, { day: 'numeric', month: 'short' })}</span> {p.nom}</span><span className={'num' + (p.montant > 0 ? ' up' : '')}>{p.montant > 0 ? '+' : ''}{fmtEur(p.montant, 2)}</span></div>)}
         {vus.length < s.operations.length && <button className="link plain" onClick={() => setTout(true)}>Voir les {s.operations.length} opérations</button>}</div>
+      {!DEMO && <Link to="/mouvements" className="link">Ajouter des paiements</Link>}
     </section>
   )
 }
