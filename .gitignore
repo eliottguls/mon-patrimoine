@@ -16,3 +16,7 @@ build-pages/
 
 # clé privée Enable Banking : ne jamais versionner
 *.pem
+
+# serveur (Docker) : clé Tailscale et réglages locaux
+.env
+*.age

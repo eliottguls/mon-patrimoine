@@ -14,6 +14,10 @@ App locale de suivi de patrimoine, inspirée de Finary : synthèse, comptes, pos
 
 Pour arrêter l'app, ferme la fenêtre noire. Sur macOS ou Linux : `./start.sh`.
 
+## Sur un serveur, sans laisser le PC allumé
+
+Le dossier [`serveur/`](serveur/LISEZ-MOI.md) lance Braquet en conteneurs sur une machine Linux, à la maison ou louée : accès HTTPS privé par Tailscale, synchronisation des banques deux fois par jour, sauvegardes chiffrées.
+
 ## Le classeur Excel
 
 Le modèle est dans `templates/Braquet - import.xlsx` (aussi téléchargeable depuis l'écran Import). L'onglet **Lisez-moi** explique chaque onglet. L'essentiel :

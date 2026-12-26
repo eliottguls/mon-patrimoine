@@ -1,0 +1,52 @@
+name: braquet
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: ${NOM_MACHINE:-braquet-serveur}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}        # utile au premier démarrage seulement
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"               # ni /dev/net/tun ni droits réseau particuliers
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    restart: unless-stopped
+    # aucun « ports: » : rien n'est ouvert sur le réseau local ni sur internet
+
+  braquet:
+    build:
+      context: ..
+      dockerfile: serveur/Dockerfile
+    image: braquet:local
+    user: "${UID_GID:-1000:1000}"
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    volumes:
+      - ${DOSSIER_DATA:-./data}:/data
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/api/status', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      start_period: 40s
+    restart: unless-stopped
+
+  synchro:
+    image: braquet:local
+    pull_policy: never
+    user: "${UID_GID:-1000:1000}"
+    command: ["python", "/app/serveur/synchro.py"]
+    environment:
+      HEURES: ${HEURES_SYNCHRO:-07:30,19:30}
+    network_mode: service:tailscale
+    depends_on:
+      braquet: {condition: service_healthy}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  tailscale:
