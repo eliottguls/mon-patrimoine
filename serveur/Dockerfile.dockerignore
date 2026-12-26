@@ -1,0 +1,8 @@
+# tout est exclu sauf le code : ni data/, ni clé .pem, ni .env ne peuvent entrer dans l'image
+*
+!backend/requirements.txt
+!backend/app
+!templates
+!frontend/dist
+!serveur/synchro.py
+**/__pycache__
